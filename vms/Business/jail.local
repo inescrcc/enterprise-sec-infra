@@ -1,0 +1,15 @@
+[DEFAULT]
+bantime      = 10m
+findtime     = 10m
+maxretry     = 3
+backend      = systemd
+banaction    = nftables-multiport
+
+[sshd]
+enabled      = true
+port         = ssh
+filter       = common
+journalmatch = _SYSTEMD_UNIT=ssh.service
+failregex    = ^.*sshd(?:-session)?\[\d+\]: (?:Failed|Invalid user|Connection closed by invalid user|Disconnected from invalid user).* <HOST> port \d+.*$
+maxretry     = 3
+bantime      = 15m

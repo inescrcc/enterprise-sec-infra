@@ -1,0 +1,43 @@
+# Network & Protocol
+Port 22
+AddressFamily inet
+ListenAddress 0.0.0.0
+Protocol 2
+
+# Host Keys
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+
+# Post-Quantum Hybrid Key Exchange & Strong Ciphers
+KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+
+# Authentication (Certificate-Based Only, No Passwords, No Root)
+PermitRootLogin no
+PubkeyAuthentication yes
+TrustedUserCAKeys /etc/ssh/ca/ssh_user_ca.pub
+PasswordAuthentication no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+UsePAM yes
+
+# Access Control & Concurrency / Session Limits
+AllowUsers kali
+MaxAuthTries 3
+LoginGraceTime 30
+MaxSessions 2
+MaxStartups 3:50:5
+
+# Session Hardening & Logging
+X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+PermitTunnel no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+SyslogFacility AUTH
+LogLevel VERBOSE
+
+Subsystem sftp /usr/lib/openssh/sftp-server
