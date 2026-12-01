@@ -191,7 +191,9 @@ Run these tests from your **Client machine** against `10.0.2.10` (or `192.168.1.
 4. **Test 4 — `fail2ban` Brute-Force Ban (`T-SSH-01d`):**
    From a secondary test IP (e.g., `dns` VM `10.0.1.10`), attempt 3 failed SSH logins (`ssh -i /dev/null kali@10.0.2.10`):
    ```bash
-   for i in 1 2 3; do ssh -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -i /dev/null kali@10.0.2.10; done
+   ssh -o BatchMode=yes -o ConnectTimeout=5 admin@10.0.2.10
+   ssh -o BatchMode=yes -o ConnectTimeout=5 admin@10.0.2.10
+   ssh -o BatchMode=yes -o ConnectTimeout=5 admin@10.0.2.10
    ```
    Then check on `business`:
 
@@ -201,13 +203,3 @@ Run these tests from your **Client machine** against `10.0.2.10` (or `192.168.1.
    **Expected:** `Currently banned: 1` listing the attacker's IP, and subsequent connection attempts from that IP are rejected (`Connection refused`).
 
 ---
-
-## Step 6 — Export Clean Configuration Files for Git (`Business/` folder)
-
-Copy the non-sensitive configuration files to `~/Desktop/CC/` on `business` to commit to `vms/Business/`:
-
-```bash
-cp /etc/ssh/sshd_config ~/Desktop/CC/
-cp /etc/fail2ban/jail.local ~/Desktop/CC/
-cp /etc/ssh/ca/ssh_user_ca.pub ~/Desktop/CC/
-```
