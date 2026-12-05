@@ -1,0 +1,16 @@
+$TTL 3600
+@   IN  SOA trusted.corp.test. admin.corp.test. (
+            2026120401  ; Serial (YYYYMMDDNN)
+            3600        ; Refresh
+            900         ; Retry
+            604800      ; Expire
+            300 )       ; Negative Cache TTL
+
+@           IN  NS      dns.corp.test.
+gw          IN  A       10.0.1.1
+dns         IN  A       10.0.1.10
+business    IN  A       10.0.2.10
+db          IN  A       10.0.2.10
+trusted     IN  A       10.0.3.10
+$INCLUDE /etc/bind/zones/Kcorp.test.+014+41856.key
+$INCLUDE /etc/bind/zones/Kcorp.test.+014+62832.key

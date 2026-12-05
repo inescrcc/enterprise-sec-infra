@@ -1,0 +1,8 @@
+include "/etc/bind/tsig.key";
+
+zone "corp.test" {
+    type primary;
+    file "/etc/bind/zones/db.corp.test.signed";
+    allow-transfer { key "tsig-corp-transfer"; };
+    also-notify { 10.0.1.10 key "tsig-corp-transfer"; };
+};
