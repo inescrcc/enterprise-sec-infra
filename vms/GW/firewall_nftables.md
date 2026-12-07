@@ -68,3 +68,44 @@ nmap -Pn -p 22,53,80,443,5432,8888 10.0.1.10 10.0.2.10 10.0.3.10
    ```
    - **Expected result:** Returns `db.crt: good`.
 
+### 3.3 Verify Application-Layer Service Hardening (`client` `192.168.1.232` $\rightarrow$ `business` `10.0.2.10`)
+
+1. **SSH Certificate Authentication & Hardening Enforcement (`client` $\rightarrow$ `10.0.2.10:22`):**
+   ```bash
+   ssh -i ~/.ssh/id_ed25519_corp kali@10.0.2.10 "hostname"
+   ssh -o PubkeyAuthentication=no kali@10.0.2.10
+   ssh root@10.0.2.10
+   ```
+   - **Expected result:** `ssh -i ~/.ssh/id_ed25519_corp kali@10.0.2.10 "hostname"` authenticates via the SSH CA certificate (`id_ed25519_corp-cert.pub`) and returns `business.corp.test`; both password-only (`PubkeyAuthentication=no`) and `root` login attempts are rejected with `Permission denied (publickey)`.
+  
+2. **PostgreSQL TLS 1.3 & Defense-in-Depth Enforcement (`10.0.2.10:5432`):**
+   - **External Client (`client` `192.168.1.232` $\rightarrow$ `10.0.2.10:5432`):**
+     ```bash
+     psql "host=10.0.2.10 dbname=corpdb user=news_reader sslmode=verify-full sslrootcert=/home/kali/Desktop/CC/ca.crt" -c "SELECT * FROM news;"
+     ```
+     - **Expected result:** `nftables` forwards the TCP/5432 packet and TLS 1.3 validates the server certificate, but PostgreSQL rejects the external IP via `pg_hba.conf` (`FATAL: no pg_hba.conf entry for host "192.168.1.232"`), confirming defense-in-depth restriction to `10.0.0.0/8`.
+   - **Authorized Internal Segment (`dns` `10.0.1.10` $\rightarrow$ `10.0.2.10:5432`):**
+     ```bash
+     psql "host=db.corp.test hostaddr=10.0.2.10 port=5432 dbname=corpdb user=news_reader sslmode=verify-full sslrootcert=~/ca.crt" -c "SELECT * FROM news;"
+     ```
+     - **Expected result:** Connection succeeds over `TLSv1.3` (`verify-full` passes against `db.corp.test`) and returns the rows from `corpdb.news`.
+
+### 3.4 Verify Inter-Segment Isolation & Hidden Primary DNS (`10.0.3.10`)
+
+1. **Public Secondary $\leftrightarrow$ Hidden Primary DNS Synchronization (`dns` `10.0.1.10` $\leftrightarrow$ `trusted` `10.0.3.10:53`):**
+   ```bash
+   dig @10.0.3.10 corp.test SOA +dnssec
+   ```
+   - **Expected result:** Run from `10.0.1.10`, returns `status: NOERROR` with authoritative `SOA` and `RRSIG` records.
+
+2. **Block Unauthorized Internal Access to Hidden Primary DNS (`business` `10.0.2.10` $\rightarrow$ `trusted` `10.0.3.10:53`):**
+   ```bash
+   dig @10.0.3.10 corp.test +time=3 +tries=1
+   ```
+   - **Expected result:** Fails with `connection timed out; no servers could be reached` (blocked by both Gateway and Trusted `nftables` rules).
+
+3. **Block Unauthorized Lateral Access to Trusted Host (`business` `10.0.2.10` $\rightarrow$ `trusted` `10.0.3.10:22`):**
+   ```bash
+   nc -zv -w 3 10.0.3.10 22
+   ```
+   - **Expected result:** Fails with `Connection timed out`, confirming `trusted` only accepts port `8888` from `10.0.2.0/24`.

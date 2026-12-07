@@ -1,15 +1,16 @@
 #!/bin/bash
 
 GW_IP="192.168.1.247"
+CLIENT_IP="192.168.1.232/24"
 
+sudo systemctl stop NetworkManager
 sudo hostnamectl set-hostname client.corp.test
 
-# Garantir interface ativa e com IP por DHCP (via dhcpcd se NetworkManager estiver parado)
+# Garantir interface ativa com IP fixo na rede Bridge
+sudo ip addr flush dev eth0
+sudo ip addr add "$CLIENT_IP" dev eth0
 sudo ip link set eth0 up
-if ! ip -4 addr show eth0 | grep -q "192.168."; then
-    sudo systemctl stop NetworkManager 2>/dev/null
-    sudo dhcpcd eth0
-fi
+sudo ip route replace default via 192.168.1.1 dev eth0
 
 # Rotas para as redes públicas/serviços da Enterprise através da Gateway
 sudo ip route replace 10.0.1.0/24 via "$GW_IP" dev eth0
