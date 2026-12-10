@@ -32,7 +32,7 @@ enterprise-sec-infra/
 │   ├── business/    # Business network setup, PostgreSQL & SSH configs
 │   └── trusted/     # Trusted network setup, PKI scripts & primary DNS config
 ├── tests/           # Policy validation & performance benchmark scripts
-├── docs/            # Architecture diagrams and documentation
+├── docs/            # Documentation
 └── README.md
 ```
 
