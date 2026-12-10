@@ -34,3 +34,6 @@ enterprise-sec-infra/
 ├── tests/           # Policy validation & performance benchmark scripts
 ├── docs/            # Architecture diagrams and documentation
 └── README.md
+```
+
+Note: The tests/ directory contains only the performance benchmarks and automated resilience scripts; all remaining functional and policy verification commands are documented in the Markdown files located alongside each service's configuration inside vms/.
