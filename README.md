@@ -30,7 +30,7 @@ enterprise-sec-infra/
 │   ├── GW/          # Gateway network setup & nftables rules
 │   ├── DMZ/         # DMZ network setup & secondary DNS config
 │   ├── Business/    # Business network setup, PostgreSQL & SSH configs
-    ├── Trusted/     # Trusted network setup, PKI scripts & primary DNS config
+│   ├── Trusted/     # Trusted network setup, PKI scripts & primary DNS config
 │   └── client       # External test client network setup
 ├── tests/           # Policy validation & performance benchmark scripts
 ├── docs/            # Documentation
