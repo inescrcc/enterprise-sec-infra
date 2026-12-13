@@ -1,4 +1,3 @@
-cat << 'EOF' > test_db.sh
 #!/bin/bash
 echo "=================================================="
 echo "   POSTGRESQL SECURITY & RESILIENCE TEST          "
@@ -68,4 +67,3 @@ unset PGPASSWORD
 echo -e "\n=================================================="
 echo "   POSTGRESQL RESILIENCE TEST COMPLETED           "
 echo "=================================================="
-EOF

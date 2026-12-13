@@ -15,22 +15,23 @@ The infrastructure is segmented into three internal subnets routed through a cen
 
 ## Security Policies Implemented
 
-* **Network Segmentation & Firewall:** Default-deny policy on `gw` allowing only explicitly required service ports (DNS, SSH, PostgreSQL/TLS, Zone Transfers).
+* **Network Segmentation & Firewall:** Default-deny policy on `gw` allowing only explicitly required service ports (DNS UDP/TCP 53, SSH TCP 22, PostgreSQL/TLS TCP 5432, OCSP TCP 8888, Zone Transfers TCP 53).
 * **PKI Lifecycle:** Restricted private key storage, certificate issuance, verification, and revocation via CRL and OCSP.
 * **Database Security:** Encrypted transport (TLS 1.3), SCRAM-SHA-256 authentication, and Role-Based Access Control (RBAC).
 * **SSH Hardening:** Certificate-based authentication and concurrent session limits.
 * **DNS Security:** DNSSEC data authentication with hidden primary / public secondary zone transfer architecture.
-* **Integrity Monitoring:** File integrity checking (AIDE / HMAC) across all critical service and firewall configuration files.
+* **Integrity Monitoring:** File integrity checking (AIDE with SHA-256/SHA-512) across all critical service and firewall configuration files.
 
 ## Repository Structure
 
 ```text
 enterprise-sec-infra/
 ├── vms/
-│   ├── gw/          # Gateway network setup & nftables rules
-│   ├── dns/         # DMZ network setup & secondary DNS config
-│   ├── business/    # Business network setup, PostgreSQL & SSH configs
-│   └── trusted/     # Trusted network setup, PKI scripts & primary DNS config
+│   ├── GW/          # Gateway network setup & nftables rules
+│   ├── DMZ/         # DMZ network setup & secondary DNS config
+│   ├── Business/    # Business network setup, PostgreSQL & SSH configs
+    ├── Trusted/     # Trusted network setup, PKI scripts & primary DNS config
+│   └── client       # External test client network setup
 ├── tests/           # Policy validation & performance benchmark scripts
 ├── docs/            # Documentation
 └── README.md

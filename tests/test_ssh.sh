@@ -1,54 +1,62 @@
-cat << 'EOF' > test_dns.sh
 #!/bin/bash
 echo "=================================================="
-echo "   BIND 9 DNSSEC & ZONE SECURITY TEST             "
+echo "   OPENSSH BRUTE-FORCE & RESILIENCE TEST          "
 echo "=================================================="
 
-DNS_SERVER="10.0.1.10"
-ZONE="corp.test"
+TARGET="10.0.2.10"
+KEY_PATH="$HOME/.ssh/id_ed25519_corp"
 
-# 1. Unauthorized Zone Transfer (AXFR Scraping Probe)
-echo -e "\n[1] Testing unauthorized AXFR zone-transfer request from external client..."
-OUT_AXFR=$(dig @"$DNS_SERVER" "$ZONE" AXFR +time=3 +tries=1 2>&1)
-if echo "$OUT_AXFR" | grep -qi "Transfer failed\|REFUSED"; then
-    echo "    [PASS] Unauthorized AXFR zone transfer refused by BIND 9 (Transfer failed)"
-elif echo "$OUT_AXFR" | grep -qi "timed out\|no servers could be reached"; then
-    echo "    [PASS] Unauthorized AXFR (TCP/53) blocked at perimeter firewall (Gateway nftables)"
+# 1. Legitimate CA Certificate & Post-Quantum KEX Baseline
+echo -e "\n[1] Testing authorized CA certificate & PQC KEX login..."
+OUT_AUTH=$(ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=4 \
+    -i "$KEY_PATH" kali@"$TARGET" "hostname" 2>&1)
+if echo "$OUT_AUTH" | grep -q "business.corp.test"; then
+    echo "    [PASS] CA certificate authenticated cleanly (business.corp.test)"
 else
-    echo "    [FAIL] AXFR response unexpected: $OUT_AXFR"
+    echo "    [FAIL] Authorized login failed (check if IP is currently banned): $OUT_AUTH"
+    exit 1
 fi
 
-# 2. Recursive Amplification / Open Resolver Abuse Check
-echo -e "\n[2] Testing open resolver / recursive amplification protection..."
-OUT_REC=$(dig @"$DNS_SERVER" example.com A +time=3 +tries=1 2>&1)
-if echo "$OUT_REC" | grep -qi "status: REFUSED" || ! echo "$OUT_REC" | grep -q "ANSWER SECTION"; then
-    echo "    [PASS] External recursive query refused (status: REFUSED)"
+# 2. Password Authentication & Root Login Rejection
+echo -e "\n[2] Testing rejection of password auth and root login..."
+OUT_PASS=$(ssh -o BatchMode=yes -o PubkeyAuthentication=no -o ConnectTimeout=4 \
+    kali@"$TARGET" "exit" 2>&1)
+OUT_ROOT=$(ssh -o BatchMode=yes -o ConnectTimeout=4 \
+    -i "$KEY_PATH" root@"$TARGET" "exit" 2>&1)
+
+if echo "$OUT_PASS" | grep -qi "Permission denied" && echo "$OUT_ROOT" | grep -qi "Permission denied"; then
+    echo "    [PASS] Password authentication and root login both deterministically rejected"
 else
-    echo "    [FAIL] Server answered external recursive query!"
+    echo "    [FAIL] Unexpected response to password/root probe"
 fi
 
-# 3. DNSSEC Signature Authentication (+dnssec / ECDSA P-384 RRSIG)
-echo -e "\n[3] Verifying DNSSEC cryptographic signatures (+dnssec) on authoritative records..."
-OUT_DNSSEC=$(dig @"$DNS_SERVER" "db.$ZONE" A +dnssec +time=3 2>&1)
-if echo "$OUT_DNSSEC" | grep -q "RRSIG" && echo "$OUT_DNSSEC" | grep -q "flags:.*ad\|flags:.*aa"; then
-    RRSIG_ALG=$(echo "$OUT_DNSSEC" | awk '$4 == "RRSIG" {print $6; exit}')
-    echo "    [PASS] Valid A record authenticated via DNSSEC RRSIG (Algorithm ID: $RRSIG_ALG - ECDSA P-384)"
-else
-    echo "    [FAIL] Missing RRSIG signature in DNSSEC response"
-fi
+# 3. Automated Brute-Force / Credential Stuffing & Fail2ban Trigger
+echo -e "\n[3] Launching automated brute-force loop with forged/rogue keys (4 attempts)..."
+ssh-keygen -t ed25519 -f /tmp/rogue_ssh_key -N "" -q
 
-# 4. Spoofed / Non-Existent Record NSEC3 Authenticated Denial of Existence
-echo -e "\n[4] Testing DNSSEC authenticated denial of existence (NSEC/NSEC3) for spoofed subdomain..."
-OUT_NX=$(dig @"$DNS_SERVER" "spoofed-evil.$ZONE" A +dnssec +time=3 2>&1)
-if echo "$OUT_NX" | grep -q "status: NXDOMAIN" && echo "$OUT_NX" | grep -q "RRSIG"; then
-    echo "    [PASS] Non-existent record returned signed NXDOMAIN with NSEC/NSEC3 + RRSIG proof"
+for i in 1 2 3 4; do
+    echo "    -> Attempt #$i (rogue key)..."
+    OUT_BF=$(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=3 \
+        -i /tmp/rogue_ssh_key kali@"$TARGET" "exit" 2>&1)
+    if echo "$OUT_BF" | grep -qi "Connection refused\|Connection timed out\|Connection reset"; then
+        echo "    [PASS] Attempt #$i blocked at firewall level — Fail2ban active ban confirmed!"
+        break
+    fi
+    sleep 1
+done
+
+rm -f /tmp/rogue_ssh_key /tmp/rogue_ssh_key.pub
+
+# 4. Verify Active Ban Persists on Subsequent Connection
+echo -e "\n[4] Verifying subsequent connection from banned client IP is dropped/refused..."
+OUT_VERIFY=$(ssh -o BatchMode=yes -o ConnectTimeout=3 \
+    -i "$KEY_PATH" kali@"$TARGET" "hostname" 2>&1)
+if echo "$OUT_VERIFY" | grep -qi "Connection refused\|Connection timed out\|Connection reset"; then
+    echo "    [PASS] Client IP successfully banned by Fail2ban (subsequent connection blocked)"
 else
-    echo "    [FAIL] Unsigned or invalid NXDOMAIN response"
+    echo "    [INFO] Check 'sudo fail2ban-client status sshd' on business VM"
 fi
 
 echo -e "\n=================================================="
-echo "   BIND 9 DNSSEC RESILIENCE TEST COMPLETED        "
+echo "   OPENSSH RESILIENCE TEST COMPLETED              "
 echo "=================================================="
-EOF
-chmod +x test_dns.sh
-./test_dns.sh

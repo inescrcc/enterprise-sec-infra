@@ -58,6 +58,7 @@ openssl ca -config openssl.cnf \
 ```Bash
 # Generate OCSP signing key and CSR
 openssl ecparam -name secp384r1 -genkey -noout -out private/ocsp.key
+chmod 400 private/ocsp.key
 openssl req -config openssl.cnf \
   -key private/ocsp.key \
   -new -sha384 \

@@ -1,4 +1,3 @@
-cat << 'EOF' > test_dns.sh
 #!/bin/bash
 echo "=================================================="
 echo "   BIND 9 DNSSEC & ZONE SECURITY TEST             "
@@ -47,6 +46,3 @@ fi
 echo -e "\n=================================================="
 echo "   BIND 9 DNSSEC RESILIENCE TEST COMPLETED        "
 echo "=================================================="
-EOF
-chmod +x test_dns.sh
-./test_dns.sh

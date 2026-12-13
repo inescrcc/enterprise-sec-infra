@@ -70,15 +70,3 @@ Run the following commands directly on **`trusted.corp.test` (`10.0.3.10`)** to 
 ps -C openssl -o pid,comm,%cpu,%mem,rss,vsz
 free -m
 ```
-
----
-
-## 3. Summary Results Template (for Report Section 5)
-
-| Service | Metric | Baseline / Standard | With Security Controls | Observed Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **DNS (`BIND 9`)** | Query Latency (5-query avg.) | `5.6 ms` (no DNSSEC) | `7.2 ms` (`+dnssec`, ECDSA P-384) | Negligible latency increase (`+1.6 ms`) |
-| **DNS (`BIND 9`)** | Response Packet Size | `116 bytes` | `486 bytes` (with `RRSIG`) | Moderate packet overhead (`+370 bytes`), within standard UDP DNS limits |
-| **DNS (`BIND 9`)** | CPU / Memory (`named`) | — | `0.0% CPU` / `46.8 MB RSS` (`2.3%`) | Low steady-state memory footprint |
-| **PKI / OCSP (`OpenSSL 3.5`)** | Validation Latency (5-query avg.) | — | `X.XX s` (ECDSA P-384 / SHA-384) | Fast real-time revocation checking (`< 0.05 s`) |
-| **PKI / OCSP (`OpenSSL 3.5`)** | CPU / Memory (`openssl`) | — | `X% CPU` / `Y MB RSS` | Lightweight responder footprint |
